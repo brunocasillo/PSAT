@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import QuestionForm from "../_components/question-form";
 import type { CreateQuestionInput } from "@/lib/validators";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function NewQuestionPage() {
   const router = useRouter();
@@ -32,11 +33,11 @@ export default function NewQuestionPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">New Question</h1>
+      <h1 className="text-2xl font-bold mb-6">New Question</h1>
       {error && (
-        <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm mb-4">
-          {error}
-        </div>
+        <Alert variant="destructive" className="mb-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       <QuestionForm onSubmit={handleSubmit} loading={loading} />
     </div>

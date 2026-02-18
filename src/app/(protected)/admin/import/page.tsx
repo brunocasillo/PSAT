@@ -1,6 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const exampleJson = `[
   {
@@ -10,7 +15,7 @@ const exampleJson = `[
     "questionType": "multiple_choice",
     "questionText": "If 2x + 3 = 11, what is the value of x?",
     "correctAnswer": "B",
-    "explanation": "2x + 3 = 11 → 2x = 8 → x = 4",
+    "explanation": "2x + 3 = 11 \u2192 2x = 8 \u2192 x = 4",
     "source": "Practice Test 1",
     "answerOptions": [
       { "label": "A", "optionText": "3" },
@@ -59,54 +64,55 @@ export default function ImportPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Bulk Import</h1>
+      <h1 className="text-2xl font-bold mb-6">Bulk Import</h1>
 
       <div className="max-w-3xl space-y-4">
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Paste JSON array of questions
-          </label>
-          <textarea
-            value={json}
-            onChange={(e) => setJson(e.target.value)}
-            rows={16}
-            placeholder={exampleJson}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-
-          {result && (
-            <div
-              className={`mt-4 p-3 rounded-lg text-sm whitespace-pre-wrap ${
-                result.success
-                  ? "bg-green-50 text-green-700"
-                  : "bg-red-50 text-red-600"
-              }`}
-            >
-              {result.message}
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <div className="space-y-2">
+              <Label>Paste JSON array of questions</Label>
+              <Textarea
+                value={json}
+                onChange={(e) => setJson(e.target.value)}
+                rows={16}
+                placeholder={exampleJson}
+                className="font-mono text-sm"
+              />
             </div>
-          )}
 
-          <div className="flex gap-3 mt-4">
-            <button
-              onClick={handleImport}
-              disabled={loading || !json.trim()}
-              className="px-6 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
-            >
-              {loading ? "Importing..." : "Import Questions"}
-            </button>
-            <button
-              onClick={() => setJson(exampleJson)}
-              className="px-4 py-2.5 bg-gray-200 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-300 transition-colors"
-            >
-              Load Example
-            </button>
-          </div>
-        </div>
+            {result && (
+              <Alert variant={result.success ? "default" : "destructive"}>
+                <AlertDescription className="whitespace-pre-wrap">
+                  {result.message}
+                </AlertDescription>
+              </Alert>
+            )}
 
-        <div className="bg-gray-100 rounded-xl p-4">
-          <p className="text-sm font-medium text-gray-700 mb-2">JSON Format</p>
-          <pre className="text-xs text-gray-600 overflow-x-auto">{exampleJson}</pre>
-        </div>
+            <div className="flex gap-3">
+              <Button
+                onClick={handleImport}
+                disabled={loading || !json.trim()}
+              >
+                {loading ? "Importing..." : "Import Questions"}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => setJson(exampleJson)}
+              >
+                Load Example
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">JSON Format</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <pre className="text-xs text-muted-foreground overflow-x-auto">{exampleJson}</pre>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

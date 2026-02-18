@@ -2,6 +2,17 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface LeaderboardEntry {
   rank: number;
@@ -31,91 +42,95 @@ export default function LeaderboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-500">Loading leaderboard...</p>
+      <div className="min-h-screen bg-muted/40 flex items-center justify-center">
+        <p className="text-muted-foreground">Loading leaderboard...</p>
       </div>
     );
   }
 
-  const medals = ["", "🥇", "🥈", "🥉"];
+  const medals = ["", "\u{1F947}", "\u{1F948}", "\u{1F949}"];
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-muted/40 p-6">
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Leaderboard</h1>
-          <Link href="/dashboard" className="text-sm text-blue-600 hover:underline">
-            Back to Dashboard
-          </Link>
+          <h1 className="text-2xl font-bold">Leaderboard</h1>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/dashboard">Back to Dashboard</Link>
+          </Button>
         </div>
 
         {!data || data.leaderboard.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm p-8 text-center">
-            <p className="text-gray-500">
-              No data yet. Complete quizzes to appear on the leaderboard!
-            </p>
-          </div>
+          <Card>
+            <CardContent className="p-8 text-center">
+              <p className="text-muted-foreground">
+                No data yet. Complete quizzes to appear on the leaderboard!
+              </p>
+            </CardContent>
+          </Card>
         ) : (
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-left text-gray-600">
-                <tr>
-                  <th className="px-4 py-3 font-medium w-16">Rank</th>
-                  <th className="px-4 py-3 font-medium">Student</th>
-                  <th className="px-4 py-3 font-medium text-center w-24">Correct</th>
-                  <th className="px-4 py-3 font-medium text-center w-24">Accuracy</th>
-                  <th className="px-4 py-3 font-medium text-center w-24">Quizzes</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {data.leaderboard.map((entry) => {
-                  const isMe = entry.userId === data.currentUserId;
-                  return (
-                    <tr
-                      key={entry.userId}
-                      className={isMe ? "bg-blue-50" : "hover:bg-gray-50"}
-                    >
-                      <td className="px-4 py-3">
-                        <span className="font-medium text-gray-900">
+          <Card>
+            <CardHeader className="sr-only">
+              <CardTitle>Rankings</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-16">Rank</TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead className="text-center w-24">Correct</TableHead>
+                    <TableHead className="text-center w-24">Accuracy</TableHead>
+                    <TableHead className="text-center w-24">Quizzes</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.leaderboard.map((entry) => {
+                    const isMe = entry.userId === data.currentUserId;
+                    return (
+                      <TableRow
+                        key={entry.userId}
+                        className={isMe ? "bg-primary/5" : ""}
+                      >
+                        <TableCell className="font-medium">
                           {medals[entry.rank] || `#${entry.rank}`}
-                          {entry.rank <= 3 ? "" : ""}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`font-medium ${isMe ? "text-blue-700" : "text-gray-900"}`}>
-                          {entry.name}
-                          {isMe && (
-                            <span className="ml-2 text-xs bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded">
-                              You
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-center text-gray-700 font-medium">
-                        {entry.totalCorrect}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <span
-                          className={`font-medium ${
-                            entry.accuracy >= 80
-                              ? "text-green-600"
-                              : entry.accuracy >= 60
-                              ? "text-yellow-600"
-                              : "text-red-600"
-                          }`}
-                        >
-                          {entry.accuracy}%
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-center text-gray-600">
-                        {entry.quizzesCompleted}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </TableCell>
+                        <TableCell>
+                          <span className={`font-medium ${isMe ? "text-primary" : ""}`}>
+                            {entry.name}
+                            {isMe && (
+                              <Badge variant="secondary" className="ml-2">
+                                You
+                              </Badge>
+                            )}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-center font-medium">
+                          {entry.totalCorrect}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <span
+                            className={`font-medium ${
+                              entry.accuracy >= 80
+                                ? "text-green-600"
+                                : entry.accuracy >= 60
+                                ? "text-yellow-600"
+                                : "text-destructive"
+                            }`}
+                          >
+                            {entry.accuracy}%
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-center text-muted-foreground">
+                          {entry.quizzesCompleted}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>

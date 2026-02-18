@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface Stats {
   overall: {
@@ -26,10 +27,12 @@ export default function DashboardStats() {
     return (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse">
-            <div className="h-4 bg-gray-200 rounded w-20 mb-3" />
-            <div className="h-8 bg-gray-200 rounded w-16" />
-          </div>
+          <Card key={i}>
+            <CardContent className="p-5 animate-pulse">
+              <div className="h-4 bg-muted rounded w-20 mb-3" />
+              <div className="h-8 bg-muted rounded w-16" />
+            </CardContent>
+          </Card>
         ))}
       </div>
     );
@@ -61,11 +64,13 @@ export default function DashboardStats() {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
       {cards.map((card) => (
-        <div key={card.label} className="bg-white rounded-xl shadow-sm p-5">
-          <p className="text-sm text-gray-500 mb-1">{card.label}</p>
-          <p className="text-2xl font-bold text-gray-900">{card.value}</p>
-          <p className="text-xs text-gray-400 mt-1">{card.sub}</p>
-        </div>
+        <Card key={card.label}>
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground mb-1">{card.label}</p>
+            <p className="text-2xl font-bold">{card.value}</p>
+            <p className="text-xs text-muted-foreground mt-1">{card.sub}</p>
+          </CardContent>
+        </Card>
       ))}
     </div>
   );

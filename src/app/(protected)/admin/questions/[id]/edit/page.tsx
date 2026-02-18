@@ -4,6 +4,7 @@ import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import QuestionForm from "../../_components/question-form";
 import type { CreateQuestionInput } from "@/lib/validators";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface QuestionData extends CreateQuestionInput {
   id: string;
@@ -43,16 +44,16 @@ export default function EditQuestionPage({ params }: { params: Promise<{ id: str
   }
 
   if (!question) {
-    return <div className="text-gray-500">Loading...</div>;
+    return <div className="text-muted-foreground">Loading...</div>;
   }
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Edit Question</h1>
+      <h1 className="text-2xl font-bold mb-6">Edit Question</h1>
       {error && (
-        <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm mb-4">
-          {error}
-        </div>
+        <Alert variant="destructive" className="mb-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       <QuestionForm onSubmit={handleSubmit} loading={loading} initialData={question} />
     </div>

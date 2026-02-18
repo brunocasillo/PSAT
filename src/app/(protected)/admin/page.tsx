@@ -2,6 +2,15 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface Metrics {
   students: number;
@@ -32,13 +41,15 @@ export default function AdminDashboardPage() {
   if (loading) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Admin Dashboard</h1>
+        <h1 className="text-2xl font-bold mb-6">Admin Dashboard</h1>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse">
-              <div className="h-4 bg-gray-200 rounded w-20 mb-3" />
-              <div className="h-8 bg-gray-200 rounded w-16" />
-            </div>
+            <Card key={i}>
+              <CardContent className="p-5 animate-pulse">
+                <div className="h-4 bg-muted rounded w-20 mb-3" />
+                <div className="h-8 bg-muted rounded w-16" />
+              </CardContent>
+            </Card>
           ))}
         </div>
       </div>
@@ -56,78 +67,82 @@ export default function AdminDashboardPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Admin Dashboard</h1>
+      <h1 className="text-2xl font-bold mb-6">Admin Dashboard</h1>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         {cards.map((card) => (
-          <div key={card.label} className="bg-white rounded-xl shadow-sm p-5">
-            <p className="text-sm text-gray-500 mb-1">{card.label}</p>
-            <p className={`text-3xl font-bold ${card.color}`}>{card.value}</p>
-            {card.href && (
-              <Link href={card.href} className="text-xs text-blue-600 hover:underline mt-2 inline-block">
-                View all
-              </Link>
-            )}
-          </div>
+          <Card key={card.label}>
+            <CardContent className="p-5">
+              <p className="text-sm text-muted-foreground mb-1">{card.label}</p>
+              <p className={`text-3xl font-bold ${card.color}`}>{card.value}</p>
+              {card.href && (
+                <Link href={card.href} className="text-xs text-primary hover:underline mt-2 inline-block">
+                  View all
+                </Link>
+              )}
+            </CardContent>
+          </Card>
         ))}
       </div>
 
       {/* Recent quizzes */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-100">
-          <h2 className="font-semibold text-gray-900">Recent Quizzes</h2>
-        </div>
-        {metrics.recentQuizzes.length === 0 ? (
-          <div className="p-5 text-center text-gray-500 text-sm">
-            No quizzes generated yet.
-          </div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-left text-gray-600">
-              <tr>
-                <th className="px-5 py-2 font-medium">Date</th>
-                <th className="px-5 py-2 font-medium text-center">Students</th>
-                <th className="px-5 py-2 font-medium text-center">Attempts</th>
-                <th className="px-5 py-2 font-medium text-center">Accuracy</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {metrics.recentQuizzes.map((quiz) => (
-                <tr key={quiz.date} className="hover:bg-gray-50">
-                  <td className="px-5 py-3 text-gray-900">
-                    {new Date(quiz.date + "T12:00:00").toLocaleDateString("en-US", {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </td>
-                  <td className="px-5 py-3 text-center text-gray-600">
-                    {quiz.students}
-                  </td>
-                  <td className="px-5 py-3 text-center text-gray-600">
-                    {quiz.attempts}
-                  </td>
-                  <td className="px-5 py-3 text-center">
-                    <span
-                      className={`font-medium ${
-                        quiz.accuracy >= 80
-                          ? "text-green-600"
-                          : quiz.accuracy >= 60
-                          ? "text-yellow-600"
-                          : quiz.attempts > 0
-                          ? "text-red-600"
-                          : "text-gray-400"
-                      }`}
-                    >
-                      {quiz.attempts > 0 ? `${quiz.accuracy}%` : "—"}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Quizzes</CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          {metrics.recentQuizzes.length === 0 ? (
+            <div className="p-5 text-center text-muted-foreground text-sm">
+              No quizzes generated yet.
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-center">Students</TableHead>
+                  <TableHead className="text-center">Attempts</TableHead>
+                  <TableHead className="text-center">Accuracy</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {metrics.recentQuizzes.map((quiz) => (
+                  <TableRow key={quiz.date}>
+                    <TableCell>
+                      {new Date(quiz.date + "T12:00:00").toLocaleDateString("en-US", {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </TableCell>
+                    <TableCell className="text-center text-muted-foreground">
+                      {quiz.students}
+                    </TableCell>
+                    <TableCell className="text-center text-muted-foreground">
+                      {quiz.attempts}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <span
+                        className={`font-medium ${
+                          quiz.accuracy >= 80
+                            ? "text-green-600"
+                            : quiz.accuracy >= 60
+                            ? "text-yellow-600"
+                            : quiz.attempts > 0
+                            ? "text-destructive"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {quiz.attempts > 0 ? `${quiz.accuracy}%` : "\u2014"}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -3,6 +3,13 @@
 import { useState, useEffect, useCallback, useRef, use } from "react";
 import { useRouter } from "next/navigation";
 import MathText from "@/components/math-text";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CheckCircle, XCircle } from "lucide-react";
 
 interface AnswerOption {
   label: string;
@@ -192,45 +199,41 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
 
   if (!quiz || !currentQuestion) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-500">Loading quiz...</p>
+      <div className="min-h-screen bg-muted/40 flex items-center justify-center">
+        <p className="text-muted-foreground">Loading quiz...</p>
       </div>
     );
   }
 
   const timerColor =
-    timeLeft <= 10 ? "text-red-600" : timeLeft <= 30 ? "text-yellow-600" : "text-gray-700";
+    timeLeft <= 10 ? "text-destructive" : timeLeft <= 30 ? "text-yellow-600" : "text-foreground";
 
   const answeredCount = quiz.questions.filter((q) => q.attempt).length;
   const progressPct = (answeredCount / quiz.questions.length) * 100;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-muted/40">
       {/* Top bar */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3">
+      <div className="bg-background border-b px-4 py-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <div className="text-sm text-gray-600">
+          <div className="text-sm text-muted-foreground">
             Question {currentIndex + 1} of {quiz.questions.length}
           </div>
           <div className={`text-lg font-mono font-bold ${timerColor}`}>
             {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}
           </div>
-          <div className="text-sm text-gray-600">
-            <span className="capitalize">
+          <div className="flex items-center gap-2">
+            <Badge variant="outline">
               {currentQuestion.section === "reading_writing" ? "R&W" : "Math"}
-            </span>
-            {" · "}
-            <span className="capitalize">{currentQuestion.difficulty}</span>
+            </Badge>
+            <Badge variant="secondary" className="capitalize">
+              {currentQuestion.difficulty}
+            </Badge>
           </div>
         </div>
         {/* Progress bar */}
         <div className="max-w-3xl mx-auto mt-2">
-          <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-blue-600 rounded-full transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
+          <Progress value={progressPct} className="h-1.5" />
         </div>
       </div>
 
@@ -238,19 +241,23 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
       <div className="max-w-3xl mx-auto p-6">
         {/* Passage */}
         {currentQuestion.passage && (
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 mb-6">
-            <p className="text-sm text-blue-900 leading-relaxed whitespace-pre-wrap">
-              {currentQuestion.passage}
-            </p>
-          </div>
+          <Card className="mb-6 border-blue-200 bg-blue-50/50">
+            <CardContent className="p-5">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                {currentQuestion.passage}
+              </p>
+            </CardContent>
+          </Card>
         )}
 
         {/* Question text */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <p className="text-gray-900 text-lg leading-relaxed">
-            <MathText text={currentQuestion.questionText} />
-          </p>
-        </div>
+        <Card className="mb-6">
+          <CardContent className="p-6">
+            <p className="text-lg leading-relaxed">
+              <MathText text={currentQuestion.questionText} />
+            </p>
+          </CardContent>
+        </Card>
 
         {/* Answer options */}
         {currentQuestion.questionType === "multiple_choice" ? (
@@ -268,13 +275,13 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
                 ) {
                   optionClass += "border-red-500 bg-red-50";
                 } else {
-                  optionClass += "border-gray-200 bg-gray-50 opacity-50";
+                  optionClass += "border-muted bg-muted/50 opacity-50";
                 }
               } else if (opt.label === selectedAnswer) {
-                optionClass += "border-blue-500 bg-blue-50";
+                optionClass += "border-primary bg-primary/5";
               } else {
                 optionClass +=
-                  "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50";
+                  "border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50";
               }
 
               return (
@@ -284,53 +291,48 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
                   disabled={!!feedback}
                   className={optionClass}
                 >
-                  <span className="font-medium text-gray-500 mr-3">
+                  <span className="font-medium text-muted-foreground mr-3">
                     {opt.label}.
                   </span>
-                  <MathText text={opt.optionText} className="text-gray-900" />
+                  <MathText text={opt.optionText} />
                 </button>
               );
             })}
           </div>
         ) : (
           <div className="mb-6">
-            <input
+            <Input
               type="text"
               value={gridAnswer}
               onChange={(e) => !feedback && setGridAnswer(e.target.value)}
               disabled={!!feedback}
               placeholder="Type your answer..."
-              className="w-full max-w-xs px-4 py-3 border-2 border-gray-200 rounded-xl text-lg text-gray-900 focus:outline-none focus:border-blue-500"
+              className="max-w-xs text-lg h-12"
             />
           </div>
         )}
 
         {/* Feedback */}
         {feedback && (
-          <div
-            className={`rounded-xl p-5 mb-6 ${
-              feedback.isCorrect
-                ? "bg-green-50 border border-green-200"
-                : "bg-red-50 border border-red-200"
-            }`}
-          >
-            <p
-              className={`font-semibold mb-2 ${
-                feedback.isCorrect ? "text-green-700" : "text-red-700"
-              }`}
-            >
+          <Alert variant={feedback.isCorrect ? "default" : "destructive"} className="mb-6">
+            {feedback.isCorrect ? (
+              <CheckCircle className="h-4 w-4" />
+            ) : (
+              <XCircle className="h-4 w-4" />
+            )}
+            <AlertTitle>
               {feedback.isCorrect ? "Correct!" : `Incorrect — Answer: ${feedback.correctAnswer}`}
-            </p>
-            <p className="text-sm text-gray-700 leading-relaxed">
+            </AlertTitle>
+            <AlertDescription className="mt-1">
               <MathText text={currentQuestion.explanation} />
-            </p>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
 
         {/* Action buttons */}
         <div className="flex gap-3">
           {!feedback ? (
-            <button
+            <Button
               onClick={handleSubmit}
               disabled={
                 submitting ||
@@ -338,29 +340,25 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
                   ? !selectedAnswer
                   : !gridAnswer.trim())
               }
-              className="px-6 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {submitting ? "Submitting..." : "Submit Answer"}
-            </button>
+            </Button>
           ) : (
-            <button
-              onClick={goToNext}
-              className="px-6 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
-            >
+            <Button onClick={goToNext}>
               {answeredCount >= quiz.questions.length
                 ? "View Results"
                 : "Next Question"}
-            </button>
+            </Button>
           )}
 
           {!feedback && (
-            <button
+            <Button
+              variant="secondary"
               onClick={() => submitAnswer(null)}
               disabled={submitting}
-              className="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl font-medium hover:bg-gray-300 transition-colors"
             >
               Skip
-            </button>
+            </Button>
           )}
         </div>
       </div>

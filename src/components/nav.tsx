@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import { Separator } from "@/components/ui/separator";
+import { useState } from "react";
 
 interface NavProps {
   userName: string;
@@ -21,109 +25,90 @@ export default function Nav({ userName, userRole }: NavProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <nav className="bg-white border-b border-gray-200">
+    <nav className="bg-background border-b">
       <div className="max-w-5xl mx-auto px-4">
         <div className="flex items-center justify-between h-14">
-          <Link href="/dashboard" className="text-lg font-bold text-gray-900">
+          <Link href="/dashboard" className="text-lg font-bold">
             PSAT Study Club
           </Link>
 
           {/* Desktop links */}
           <div className="hidden md:flex items-center gap-1">
             {studentLinks.map((link) => (
-              <Link
+              <Button
                 key={link.href}
-                href={link.href}
-                className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                  pathname === link.href
-                    ? "bg-blue-50 text-blue-700 font-medium"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                }`}
+                asChild
+                variant={pathname === link.href ? "secondary" : "ghost"}
+                size="sm"
               >
-                {link.label}
-              </Link>
+                <Link href={link.href}>{link.label}</Link>
+              </Button>
             ))}
             {userRole === "admin" && (
-              <Link
-                href="/admin"
-                className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                  pathname.startsWith("/admin")
-                    ? "bg-purple-50 text-purple-700 font-medium"
-                    : "text-purple-600 hover:text-purple-800 hover:bg-purple-50"
-                }`}
+              <Button
+                asChild
+                variant={pathname.startsWith("/admin") ? "secondary" : "ghost"}
+                size="sm"
               >
-                Admin
-              </Link>
+                <Link href="/admin">Admin</Link>
+              </Button>
             )}
           </div>
 
           <div className="hidden md:flex items-center gap-3">
-            <span className="text-sm text-gray-500">{userName}</span>
+            <span className="text-sm text-muted-foreground">{userName}</span>
             <form action="/api/auth/signout" method="POST">
-              <button
-                type="submit"
-                className="px-3 py-1.5 text-sm bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 transition-colors"
-              >
+              <Button type="submit" variant="outline" size="sm">
                 Sign out
-              </button>
+              </Button>
             </form>
           </div>
 
           {/* Mobile hamburger */}
-          <button
-            onClick={() => setOpen(!open)}
-            className="md:hidden p-2 text-gray-600 hover:text-gray-900"
-            aria-label="Toggle menu"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              {open ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              )}
-            </svg>
-          </button>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="md:hidden">
+                <Menu className="h-5 w-5" />
+                <span className="sr-only">Toggle menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-64">
+              <SheetTitle className="text-lg font-bold">Menu</SheetTitle>
+              <div className="flex flex-col gap-1 mt-4">
+                {studentLinks.map((link) => (
+                  <Button
+                    key={link.href}
+                    asChild
+                    variant={pathname === link.href ? "secondary" : "ghost"}
+                    className="justify-start"
+                    onClick={() => setOpen(false)}
+                  >
+                    <Link href={link.href}>{link.label}</Link>
+                  </Button>
+                ))}
+                {userRole === "admin" && (
+                  <Button
+                    asChild
+                    variant={pathname.startsWith("/admin") ? "secondary" : "ghost"}
+                    className="justify-start"
+                    onClick={() => setOpen(false)}
+                  >
+                    <Link href="/admin">Admin</Link>
+                  </Button>
+                )}
+              </div>
+              <Separator className="my-4" />
+              <div className="px-2">
+                <p className="text-sm text-muted-foreground mb-3">{userName}</p>
+                <form action="/api/auth/signout" method="POST">
+                  <Button type="submit" variant="destructive" size="sm" className="w-full">
+                    Sign out
+                  </Button>
+                </form>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
-
-        {/* Mobile menu */}
-        {open && (
-          <div className="md:hidden pb-3 space-y-1">
-            {studentLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                className={`block px-3 py-2 rounded-lg text-sm ${
-                  pathname === link.href
-                    ? "bg-blue-50 text-blue-700 font-medium"
-                    : "text-gray-600 hover:bg-gray-100"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-            {userRole === "admin" && (
-              <Link
-                href="/admin"
-                onClick={() => setOpen(false)}
-                className="block px-3 py-2 rounded-lg text-sm text-purple-600 hover:bg-purple-50"
-              >
-                Admin
-              </Link>
-            )}
-            <div className="border-t border-gray-200 mt-2 pt-2 px-3">
-              <p className="text-sm text-gray-500 mb-2">{userName}</p>
-              <form action="/api/auth/signout" method="POST">
-                <button
-                  type="submit"
-                  className="text-sm text-red-600 hover:underline"
-                >
-                  Sign out
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
       </div>
     </nav>
   );
