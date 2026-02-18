@@ -8,7 +8,8 @@ import {
   attempts,
 } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { getOrCreateTodayQuiz } from "@/lib/quiz-algorithm";
+import { getOrCreateTodayQuiz, countUserQuizzesToday } from "@/lib/quiz-algorithm";
+import { getDailyQuizLimit } from "@/lib/settings";
 
 export async function GET() {
   const session = await auth();
@@ -16,7 +17,8 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const assignment = await getOrCreateTodayQuiz();
+  const userId = session.user.id;
+  const assignment = await getOrCreateTodayQuiz(userId);
 
   // Get questions for this assignment
   const assignmentQuestions = await db
@@ -42,20 +44,7 @@ export async function GET() {
 
   // Get answer options for each question
   const questionIds = assignmentQuestions.map((q) => q.questionId);
-  const allOptions =
-    questionIds.length > 0
-      ? await db
-          .select()
-          .from(answerOptions)
-          .where(
-            eq(
-              answerOptions.questionId,
-              questionIds[0] // we'll filter client-side; fetch all
-            )
-          )
-      : [];
 
-  // Actually fetch options for all questions
   const optionsMap: Record<
     string,
     { label: string; optionText: string }[]
@@ -85,7 +74,7 @@ export async function GET() {
     .where(
       and(
         eq(attempts.assignmentId, assignment.id),
-        eq(attempts.userId, session.user.id)
+        eq(attempts.userId, userId)
       )
     );
 
@@ -102,6 +91,11 @@ export async function GET() {
 
   const completed = userAttempts.length >= assignmentQuestions.length;
 
+  // Multi-quiz info
+  const dailyLimit = await getDailyQuizLimit();
+  const quizzesToday = await countUserQuizzesToday(userId);
+  const canStartNew = completed && (dailyLimit === 0 || quizzesToday < dailyLimit);
+
   return NextResponse.json({
     assignment: {
       id: assignment.id,
@@ -112,5 +106,8 @@ export async function GET() {
     completed,
     answeredCount: userAttempts.length,
     totalCount: assignmentQuestions.length,
+    canStartNew,
+    quizzesToday,
+    dailyLimit,
   });
 }

@@ -18,6 +18,7 @@ const studentLinks = [
   { href: "/practice", label: "Practice" },
   { href: "/stats", label: "My Stats" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/members", label: "Members" },
 ];
 
 export default function Nav({ userName, userRole }: NavProps) {

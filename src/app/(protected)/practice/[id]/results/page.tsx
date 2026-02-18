@@ -38,7 +38,7 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/quiz/today")
+    fetch(`/api/quiz/${id}`)
       .then((res) => res.json())
       .then(setQuiz)
       .finally(() => setLoading(false));

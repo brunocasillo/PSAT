@@ -127,16 +127,29 @@ export const answerOptionsRelations = relations(answerOptions, ({ one }) => ({
 }));
 
 // ─── Daily Assignments ──────────────────────────────
-export const dailyAssignments = pgTable("daily_assignments", {
-  id: text("id").primaryKey(), // cuid2
-  date: varchar("date", { length: 10 }).notNull().unique(), // YYYY-MM-DD
-  timeLimitSeconds: integer("time_limit_seconds").notNull().default(90),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const dailyAssignments = pgTable(
+  "daily_assignments",
+  {
+    id: text("id").primaryKey(), // cuid2
+    date: varchar("date", { length: 10 }).notNull(), // YYYY-MM-DD
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    sequenceNumber: integer("sequence_number").notNull().default(1),
+    timeLimitSeconds: integer("time_limit_seconds").notNull().default(90),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("da_user_date_seq").on(table.userId, table.date, table.sequenceNumber),
+    index("da_user_date_idx").on(table.userId, table.date),
+  ]
+);
 
 export const dailyAssignmentsRelations = relations(
   dailyAssignments,
-  ({ many }) => ({
+  ({ one, many }) => ({
+    user: one(users, {
+      fields: [dailyAssignments.userId],
+      references: [users.id],
+    }),
     questions: many(dailyAssignmentQuestions),
     attempts: many(attempts),
   })

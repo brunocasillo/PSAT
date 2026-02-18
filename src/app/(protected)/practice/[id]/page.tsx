@@ -56,7 +56,7 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
   const submittingRef = useRef(false);
 
   useEffect(() => {
-    fetch("/api/quiz/today")
+    fetch(`/api/quiz/${assignmentId}`)
       .then((res) => res.json())
       .then((data: QuizData) => {
         if (data.completed) {

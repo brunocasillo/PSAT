@@ -66,6 +66,12 @@ export const updateUserRoleSchema = z.object({
   role: z.enum(ROLES),
 });
 
+// ─── Settings ──────────────────────────────────────
+export const updateSettingSchema = z.object({
+  key: z.string().min(1).max(100),
+  value: z.string(),
+});
+
 // ─── Types ──────────────────────────────────────────
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;

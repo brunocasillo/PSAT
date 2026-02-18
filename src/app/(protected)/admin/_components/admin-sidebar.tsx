@@ -9,6 +9,7 @@ const navItems = [
   { href: "/admin/questions", label: "Questions" },
   { href: "/admin/import", label: "Import" },
   { href: "/admin/students", label: "Students" },
+  { href: "/admin/settings", label: "Settings" },
 ];
 
 export default function AdminSidebar() {

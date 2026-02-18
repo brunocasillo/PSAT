@@ -2,20 +2,26 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Clock, Zap } from "lucide-react";
+import { CheckCircle, Clock, Zap, Plus } from "lucide-react";
 
 interface QuizStatus {
   assignment: { id: string; date: string; timeLimitSeconds: number };
   completed: boolean;
   answeredCount: number;
   totalCount: number;
+  canStartNew: boolean;
+  quizzesToday: number;
+  dailyLimit: number;
 }
 
 export default function PracticePage() {
+  const router = useRouter();
   const [quiz, setQuiz] = useState<QuizStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [starting, setStarting] = useState(false);
 
   useEffect(() => {
     fetch("/api/quiz/today")
@@ -23,6 +29,19 @@ export default function PracticePage() {
       .then(setQuiz)
       .finally(() => setLoading(false));
   }, []);
+
+  async function handleStartNew() {
+    setStarting(true);
+    try {
+      const res = await fetch("/api/quiz/start", { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        router.push(`/practice/${data.assignment.id}`);
+      }
+    } finally {
+      setStarting(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -43,7 +62,7 @@ export default function PracticePage() {
     );
   }
 
-  const { assignment, completed, answeredCount, totalCount } = quiz;
+  const { assignment, completed, answeredCount, totalCount, canStartNew, quizzesToday, dailyLimit } = quiz;
 
   return (
     <div className="min-h-screen bg-muted/40 p-8">
@@ -56,6 +75,11 @@ export default function PracticePage() {
             month: "long",
             day: "numeric",
           })}
+          {quizzesToday > 0 && (
+            <span className="ml-2">
+              &middot; Quiz {quizzesToday}{dailyLimit > 0 ? ` of ${dailyLimit}` : ""} today
+            </span>
+          )}
         </p>
 
         <Card>
@@ -69,11 +93,23 @@ export default function PracticePage() {
                 <p className="text-muted-foreground mb-6">
                   You answered all {totalCount} questions.
                 </p>
-                <Button asChild>
-                  <Link href={`/practice/${assignment.id}/results`}>
-                    View Results
-                  </Link>
-                </Button>
+                <div className="flex flex-col items-center gap-3">
+                  <Button asChild>
+                    <Link href={`/practice/${assignment.id}/results`}>
+                      View Results
+                    </Link>
+                  </Button>
+                  {canStartNew && (
+                    <Button
+                      variant="outline"
+                      onClick={handleStartNew}
+                      disabled={starting}
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      {starting ? "Starting..." : "Start New Quiz"}
+                    </Button>
+                  )}
+                </div>
               </>
             ) : answeredCount > 0 ? (
               <>
