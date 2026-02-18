@@ -11,8 +11,14 @@ export default auth((req) => {
     return NextResponse.next();
   }
 
-  // Allow static files and root
-  if (pathname === "/" || pathname.startsWith("/_next") || pathname.startsWith("/favicon")) {
+  // Allow static files, PWA manifest and icons (for "Add to Home Screen")
+  if (
+    pathname === "/" ||
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/favicon") ||
+    pathname === "/manifest.webmanifest" ||
+    pathname.startsWith("/icon-")
+  ) {
     return NextResponse.next();
   }
 
