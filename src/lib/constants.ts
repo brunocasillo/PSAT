@@ -14,8 +14,18 @@ export const ANSWER_LABELS = ["A", "B", "C", "D"] as const;
 export type AnswerLabel = (typeof ANSWER_LABELS)[number];
 
 export const DAILY_QUIZ_SIZE = 5;
-export const DEFAULT_TIME_LIMIT_SECONDS = 90;
 export const RECENT_DAYS_EXCLUSION = 14;
+
+// Per-quiz timer: time budget per question (seconds) by difficulty × section
+export const TIME_PER_QUESTION: Record<Difficulty, Record<Section, number>> = {
+  easy:   { math: 55, reading_writing: 45 },
+  medium: { math: 70, reading_writing: 60 },
+  hard:   { math: 85, reading_writing: 75 },
+};
+
+export const MIN_QUIZ_TIME_SECONDS = 180;    // 3 min floor
+export const TIMER_WARNING_THRESHOLD = 60;   // yellow at 60s
+export const TIMER_CRITICAL_THRESHOLD = 30;  // red at 30s
 
 export const MATH_TOPICS = [
   "Algebra",

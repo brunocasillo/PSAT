@@ -9,8 +9,11 @@ import {
 } from "@/db/schema";
 import {
   DAILY_QUIZ_SIZE,
-  DEFAULT_TIME_LIMIT_SECONDS,
   RECENT_DAYS_EXCLUSION,
+  TIME_PER_QUESTION,
+  MIN_QUIZ_TIME_SECONDS,
+  type Section,
+  type Difficulty,
 } from "./constants";
 
 /** Get or create today's quiz for a specific user. */
@@ -266,11 +269,23 @@ function balanceDifficulty(
   return selected.slice(0, DAILY_QUIZ_SIZE);
 }
 
+/** Sum per-question time budgets; enforce minimum floor. */
+export function computeQuizTimeLimit(
+  questionsList: { section: string; difficulty: string }[]
+): number {
+  const total = questionsList.reduce((sum, q) => {
+    const sec = q.section as Section;
+    const diff = q.difficulty as Difficulty;
+    return sum + (TIME_PER_QUESTION[diff]?.[sec] ?? 60);
+  }, 0);
+  return Math.max(total, MIN_QUIZ_TIME_SECONDS);
+}
+
 async function createAssignment(
   date: string,
   userId: string,
   sequenceNumber: number,
-  selectedQuestions: { id: string }[]
+  selectedQuestions: { id: string; section: string; difficulty: string }[]
 ) {
   const assignmentId = createId();
 
@@ -281,7 +296,7 @@ async function createAssignment(
       date,
       userId,
       sequenceNumber,
-      timeLimitSeconds: DEFAULT_TIME_LIMIT_SECONDS,
+      timeLimitSeconds: computeQuizTimeLimit(selectedQuestions),
     })
     .returning();
 

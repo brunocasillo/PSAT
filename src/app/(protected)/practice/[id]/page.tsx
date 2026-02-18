@@ -10,6 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CheckCircle, XCircle } from "lucide-react";
+import {
+  TIMER_WARNING_THRESHOLD,
+  TIMER_CRITICAL_THRESHOLD,
+} from "@/lib/constants";
 
 interface AnswerOption {
   label: string;
@@ -48,12 +52,18 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
   const [gridAnswer, setGridAnswer] = useState("");
   const [timeLeft, setTimeLeft] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [quizFinished, setQuizFinished] = useState(false);
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
     correctAnswer: string;
   } | null>(null);
-  const startTimeRef = useRef(Date.now());
+
+  // Wallclock approach: store quiz start time, compute timeLeft = limit - elapsed
+  const quizStartedAtRef = useRef(0);
+  // Per-question start time for analytics
+  const questionStartRef = useRef(Date.now());
   const submittingRef = useRef(false);
+  const finishingRef = useRef(false);
 
   useEffect(() => {
     fetch(`/api/quiz/${assignmentId}`)
@@ -64,15 +74,36 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
           return;
         }
         setQuiz(data);
-        // Find first unanswered question
         const firstUnanswered = data.questions.findIndex((q) => !q.attempt);
         setCurrentIndex(firstUnanswered >= 0 ? firstUnanswered : 0);
+        // Initialize wallclock timer
+        quizStartedAtRef.current = Date.now();
         setTimeLeft(data.assignment.timeLimitSeconds);
-        startTimeRef.current = Date.now();
+        questionStartRef.current = Date.now();
       });
   }, [assignmentId, router]);
 
   const currentQuestion = quiz?.questions[currentIndex];
+
+  // Finish quiz: call /api/quiz/finish and redirect to results
+  const finishQuiz = useCallback(async () => {
+    if (!quiz || finishingRef.current) return;
+    finishingRef.current = true;
+    setQuizFinished(true);
+
+    try {
+      await fetch("/api/quiz/finish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assignmentId: quiz.assignment.id }),
+      });
+    } finally {
+      router.push(`/practice/${assignmentId}/results`);
+    }
+  }, [quiz, assignmentId, router]);
+
+  const finishQuizRef = useRef(finishQuiz);
+  finishQuizRef.current = finishQuiz;
 
   const submitAnswer = useCallback(
     async (answer: string | null) => {
@@ -80,7 +111,7 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
       submittingRef.current = true;
       setSubmitting(true);
 
-      const timeSpent = Math.round((Date.now() - startTimeRef.current) / 1000);
+      const timeSpent = Math.round((Date.now() - questionStartRef.current) / 1000);
 
       try {
         const res = await fetch("/api/quiz/answer", {
@@ -90,14 +121,13 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
             assignmentId: quiz.assignment.id,
             questionId: currentQuestion.questionId,
             studentAnswer: answer,
-            timeSpentSeconds: Math.min(timeSpent, quiz.assignment.timeLimitSeconds),
+            timeSpentSeconds: timeSpent,
           }),
         });
 
         const data = await res.json();
 
         if (res.ok) {
-          // Update the local quiz state so this question is marked as answered
           setQuiz((prev) => {
             if (!prev) return prev;
             const updatedQuestions = prev.questions.map((q, i) =>
@@ -121,41 +151,30 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
     [quiz, currentQuestion, currentIndex, feedback]
   );
 
-  // Keep a ref to the latest submitAnswer so the timer doesn't re-create
-  const submitAnswerRef = useRef(submitAnswer);
-  submitAnswerRef.current = submitAnswer;
-
-  // Keep refs for selected/grid answers so timer can read latest values
-  const selectedAnswerRef = useRef(selectedAnswer);
-  selectedAnswerRef.current = selectedAnswer;
-  const gridAnswerRef = useRef(gridAnswer);
-  gridAnswerRef.current = gridAnswer;
-
-  // Timer — only depends on quiz and currentIndex to avoid re-creation
+  // Global quiz timer — wallclock-based, runs during feedback, no reset between questions
   useEffect(() => {
-    if (!quiz || feedback) return;
+    if (!quiz || quizFinished) return;
 
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          // Auto-submit on timeout using refs to get latest values
-          submitAnswerRef.current(
-            selectedAnswerRef.current || gridAnswerRef.current || null
-          );
-          return 0;
-        }
-        return prev - 1;
-      });
+      const elapsed = Math.round((Date.now() - quizStartedAtRef.current) / 1000);
+      const remaining = quiz.assignment.timeLimitSeconds - elapsed;
+
+      if (remaining <= 0) {
+        clearInterval(timer);
+        setTimeLeft(0);
+        finishQuizRef.current();
+        return;
+      }
+
+      setTimeLeft(remaining);
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [quiz, currentIndex, feedback]);
+  }, [quiz, quizFinished]);
 
   function goToNext() {
     if (!quiz) return;
 
-    // Count how many are answered (including the one we just answered via feedback)
     const totalAnswered = quiz.questions.filter((q) => q.attempt).length;
 
     if (totalAnswered >= quiz.questions.length) {
@@ -163,7 +182,6 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
       return;
     }
 
-    // Find next unanswered after current
     const nextUnanswered = quiz.questions.findIndex(
       (q, i) => i > currentIndex && !q.attempt
     );
@@ -171,7 +189,6 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
     if (nextUnanswered >= 0) {
       setCurrentIndex(nextUnanswered);
     } else {
-      // Wrap around: find any unanswered
       const anyUnanswered = quiz.questions.findIndex((q) => !q.attempt);
       if (anyUnanswered >= 0) {
         setCurrentIndex(anyUnanswered);
@@ -181,12 +198,11 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
       }
     }
 
-    // Reset state for new question
+    // Reset per-question state (but NOT the quiz timer)
     setSelectedAnswer(null);
     setGridAnswer("");
     setFeedback(null);
-    setTimeLeft(quiz.assignment.timeLimitSeconds);
-    startTimeRef.current = Date.now();
+    questionStartRef.current = Date.now();
   }
 
   function handleSubmit() {
@@ -206,7 +222,11 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
   }
 
   const timerColor =
-    timeLeft <= 10 ? "text-destructive" : timeLeft <= 30 ? "text-yellow-600" : "text-foreground";
+    timeLeft <= TIMER_CRITICAL_THRESHOLD
+      ? "text-destructive"
+      : timeLeft <= TIMER_WARNING_THRESHOLD
+        ? "text-yellow-600"
+        : "text-foreground";
 
   const answeredCount = quiz.questions.filter((q) => q.attempt).length;
   const progressPct = (answeredCount / quiz.questions.length) * 100;

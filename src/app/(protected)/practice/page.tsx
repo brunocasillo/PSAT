@@ -133,7 +133,7 @@ export default function PracticePage() {
                 </div>
                 <h2 className="text-xl font-semibold mb-2">Ready to Start</h2>
                 <p className="text-muted-foreground mb-2">
-                  {totalCount} questions &middot; {assignment.timeLimitSeconds}s per question
+                  {totalCount} questions &middot; {Math.floor(assignment.timeLimitSeconds / 60)}:{String(assignment.timeLimitSeconds % 60).padStart(2, "0")} total time
                 </p>
                 <p className="text-sm text-muted-foreground mb-6">
                   Mix of Math and Reading &amp; Writing

@@ -60,6 +60,11 @@ export const submitAnswerSchema = z.object({
   timeSpentSeconds: z.number().int().min(0),
 });
 
+// ─── Finish Quiz (timer expired) ────────────────────
+export const finishQuizSchema = z.object({
+  assignmentId: z.string().min(1),
+});
+
 // ─── User Management ────────────────────────────────
 export const updateUserRoleSchema = z.object({
   userId: z.string().min(1),

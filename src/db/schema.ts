@@ -134,7 +134,7 @@ export const dailyAssignments = pgTable(
     date: varchar("date", { length: 10 }).notNull(), // YYYY-MM-DD
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
     sequenceNumber: integer("sequence_number").notNull().default(1),
-    timeLimitSeconds: integer("time_limit_seconds").notNull().default(90),
+    timeLimitSeconds: integer("time_limit_seconds").notNull().default(300),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => [
