@@ -79,7 +79,7 @@ export default function QuestionsListPage() {
         <select
           value={section}
           onChange={(e) => { setSection(e.target.value); setPage(1); }}
-          className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+          className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900"
         >
           <option value="">All Sections</option>
           {SECTIONS.map((s) => (
@@ -92,7 +92,7 @@ export default function QuestionsListPage() {
         <select
           value={difficulty}
           onChange={(e) => { setDifficulty(e.target.value); setPage(1); }}
-          className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+          className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900"
         >
           <option value="">All Difficulties</option>
           {DIFFICULTIES.map((d) => (
@@ -105,7 +105,7 @@ export default function QuestionsListPage() {
         <select
           value={topic}
           onChange={(e) => { setTopic(e.target.value); setPage(1); }}
-          className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+          className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900"
         >
           <option value="">All Topics</option>
           {ALL_TOPICS.map((t) => (
@@ -118,7 +118,7 @@ export default function QuestionsListPage() {
           placeholder="Search questions..."
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex-1 min-w-48"
+          className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 flex-1 min-w-48"
         />
       </div>
 

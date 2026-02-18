@@ -71,7 +71,7 @@ export default function ImportPage() {
             onChange={(e) => setJson(e.target.value)}
             rows={16}
             placeholder={exampleJson}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
 
           {result && (

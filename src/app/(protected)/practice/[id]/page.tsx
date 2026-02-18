@@ -46,6 +46,7 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
     correctAnswer: string;
   } | null>(null);
   const startTimeRef = useRef(Date.now());
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     fetch("/api/quiz/today")
@@ -68,36 +69,62 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
 
   const submitAnswer = useCallback(
     async (answer: string | null) => {
-      if (!quiz || !currentQuestion || submitting || feedback) return;
+      if (!quiz || !currentQuestion || submittingRef.current || feedback) return;
+      submittingRef.current = true;
       setSubmitting(true);
 
       const timeSpent = Math.round((Date.now() - startTimeRef.current) / 1000);
 
-      const res = await fetch("/api/quiz/answer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          assignmentId: quiz.assignment.id,
-          questionId: currentQuestion.questionId,
-          studentAnswer: answer,
-          timeSpentSeconds: Math.min(timeSpent, quiz.assignment.timeLimitSeconds),
-        }),
-      });
-
-      const data = await res.json();
-      setSubmitting(false);
-
-      if (res.ok) {
-        setFeedback({
-          isCorrect: data.isCorrect,
-          correctAnswer: data.correctAnswer,
+      try {
+        const res = await fetch("/api/quiz/answer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            assignmentId: quiz.assignment.id,
+            questionId: currentQuestion.questionId,
+            studentAnswer: answer,
+            timeSpentSeconds: Math.min(timeSpent, quiz.assignment.timeLimitSeconds),
+          }),
         });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          // Update the local quiz state so this question is marked as answered
+          setQuiz((prev) => {
+            if (!prev) return prev;
+            const updatedQuestions = prev.questions.map((q, i) =>
+              i === currentIndex
+                ? { ...q, attempt: { studentAnswer: answer, isCorrect: data.isCorrect } }
+                : q
+            );
+            return { ...prev, questions: updatedQuestions };
+          });
+
+          setFeedback({
+            isCorrect: data.isCorrect,
+            correctAnswer: data.correctAnswer,
+          });
+        }
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
       }
     },
-    [quiz, currentQuestion, submitting, feedback]
+    [quiz, currentQuestion, currentIndex, feedback]
   );
 
-  // Timer
+  // Keep a ref to the latest submitAnswer so the timer doesn't re-create
+  const submitAnswerRef = useRef(submitAnswer);
+  submitAnswerRef.current = submitAnswer;
+
+  // Keep refs for selected/grid answers so timer can read latest values
+  const selectedAnswerRef = useRef(selectedAnswer);
+  selectedAnswerRef.current = selectedAnswer;
+  const gridAnswerRef = useRef(gridAnswer);
+  gridAnswerRef.current = gridAnswer;
+
+  // Timer — only depends on quiz and currentIndex to avoid re-creation
   useEffect(() => {
     if (!quiz || feedback) return;
 
@@ -105,8 +132,10 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          // Auto-submit on timeout
-          submitAnswer(selectedAnswer || gridAnswer || null);
+          // Auto-submit on timeout using refs to get latest values
+          submitAnswerRef.current(
+            selectedAnswerRef.current || gridAnswerRef.current || null
+          );
           return 0;
         }
         return prev - 1;
@@ -114,11 +143,20 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [quiz, currentIndex, feedback, submitAnswer, selectedAnswer, gridAnswer]);
+  }, [quiz, currentIndex, feedback]);
 
   function goToNext() {
     if (!quiz) return;
 
+    // Count how many are answered (including the one we just answered via feedback)
+    const totalAnswered = quiz.questions.filter((q) => q.attempt).length;
+
+    if (totalAnswered >= quiz.questions.length) {
+      router.push(`/practice/${assignmentId}/results`);
+      return;
+    }
+
+    // Find next unanswered after current
     const nextUnanswered = quiz.questions.findIndex(
       (q, i) => i > currentIndex && !q.attempt
     );
@@ -126,15 +164,7 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
     if (nextUnanswered >= 0) {
       setCurrentIndex(nextUnanswered);
     } else {
-      // Check if all answered
-      const allDoneExceptCurrent = quiz.questions.every(
-        (q, i) => i === currentIndex || q.attempt
-      );
-      if (allDoneExceptCurrent && feedback) {
-        router.push(`/practice/${assignmentId}/results`);
-        return;
-      }
-      // Find any unanswered
+      // Wrap around: find any unanswered
       const anyUnanswered = quiz.questions.findIndex((q) => !q.attempt);
       if (anyUnanswered >= 0) {
         setCurrentIndex(anyUnanswered);
@@ -171,7 +201,7 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
   const timerColor =
     timeLeft <= 10 ? "text-red-600" : timeLeft <= 30 ? "text-yellow-600" : "text-gray-700";
 
-  const answeredCount = quiz.questions.filter((q) => q.attempt).length + (feedback ? 1 : 0);
+  const answeredCount = quiz.questions.filter((q) => q.attempt).length;
   const progressPct = (answeredCount / quiz.questions.length) * 100;
 
   return (
@@ -270,7 +300,7 @@ export default function QuizSessionPage({ params }: { params: Promise<{ id: stri
               onChange={(e) => !feedback && setGridAnswer(e.target.value)}
               disabled={!!feedback}
               placeholder="Type your answer..."
-              className="w-full max-w-xs px-4 py-3 border-2 border-gray-200 rounded-xl text-lg focus:outline-none focus:border-blue-500"
+              className="w-full max-w-xs px-4 py-3 border-2 border-gray-200 rounded-xl text-lg text-gray-900 focus:outline-none focus:border-blue-500"
             />
           </div>
         )}
